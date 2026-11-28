@@ -16,7 +16,8 @@
     "copy:worker": "node scripts/copy-maplibre-worker.mjs",
     "predev": "node scripts/copy-maplibre-worker.mjs",
     "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/build-og.mjs",
-    "build:og": "node scripts/build-og.mjs"
+    "build:og": "node scripts/build-og.mjs",
+    "build:brand": "node scripts/brand/build.mjs && \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=10000 --print-to-pdf=brand/AsBigAs-Brand-Guidelines.pdf \"file://$PWD/brand/source/guidelines.html\""
   },
   "dependencies": {
     "@turf/area": "^7.4.0",
