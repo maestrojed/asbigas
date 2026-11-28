@@ -96,6 +96,33 @@ export function logo(font, kind, colorway) {
   );
 }
 
+/**
+ * An empty tilted burst with up to two lines of outlined lettering, like the result
+ * stamp on the site ("28X" / "BIGGER!"). Returns markup for a 0 0 430 430 box.
+ */
+export function stamp(font, lines) {
+  const cap = capHeight(font) / font.unitsPerEm;
+  const sizes = lines.length === 1 ? [lines[0].length > 4 ? 96 : 140] : [lines[0].length > 4 ? 84 : 120, 62];
+  const fit = sizes.map((s, i) => {
+    const w = textPath(font, lines[i], { size: s, baseline: 0 }).width;
+    return w > 250 ? (s * 250) / w : s;
+  });
+  const gap = 18;
+  const total = fit.reduce((t, s) => t + cap * s, 0) + gap * (fit.length - 1);
+  let y = 200 - total / 2 - 4;
+  let d = "";
+  lines.forEach((text, i) => {
+    y += cap * fit[i];
+    d += textPath(font, text, { size: fit[i], x: 200, baseline: y, anchor: "middle" }).d;
+    y += gap;
+  });
+  return `<g transform="translate(14 14)"><g transform="${TILT}">
+  <path d="${BURST_PATH}" fill="${COLORS.ink}" transform="translate(${SHADOW} ${SHADOW})"/>
+  <path d="${BURST_PATH}" fill="${COLORS.extra}" stroke="${COLORS.ink}" stroke-width="7" stroke-linejoin="round"/>
+  <path d="${d}" fill="${COLORS.white}"/>
+</g></g>`;
+}
+
 /** The flat app icon / favicon: no tilt or shadow, so it stays crisp at 16px. */
 export function appIcon() {
   return svg(

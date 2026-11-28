@@ -20,3 +20,7 @@ Plain-text comparison pages for every US city with at least 100,000 people. Each
   - `place` (optional): the town to compare against, as its Census name and state code, lowercase and hyphenated, e.g. `asheboro-nc`
   - `rot` (optional): rotation in degrees
   - Example: [Manhattan dropped on Asheboro, NC](https://asbigas.com/nyc/?shape=manhattan&at=35.7079,-79.8136&place=asheboro-nc)
+
+## Contact
+
+- [Contact form](https://asbigas.com/contact/): corrections, city requests and press

@@ -352,6 +352,10 @@ export default function Overlay() {
             <button onClick={resetConsent} className="font-semibold text-ink underline">
               Cookie settings
             </button>
+            {" · "}
+            <Link href="/contact/" className="font-semibold text-ink underline">
+              Contact
+            </Link>
           </p>
         </aside>
       </div>

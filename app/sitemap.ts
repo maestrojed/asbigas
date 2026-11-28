@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${SITE}/nyc/`, lastModified: now, changeFrequency: "monthly", priority: 1 },
     { url: `${SITE}/nyc/vs/`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/contact/`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     ...loadCities().map((c) => ({
       url: `${SITE}/nyc/vs/${c.slug}/`,
       lastModified: now,

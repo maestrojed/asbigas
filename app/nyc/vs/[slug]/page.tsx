@@ -205,7 +205,11 @@ export default async function CityPage({ params }: PageProps<"/nyc/vs/[slug]">) 
 
         <p className="mt-12 text-xs leading-relaxed text-neutral-600">
           Land area and 2024 population estimates: U.S. Census Bureau. NYC borough boundaries:
-          NYC Department of City Planning. Areas are land only, so rivers and bays don&apos;t count.
+          NYC Department of City Planning. Areas are land only, so rivers and bays don&apos;t count. Something look wrong?{" "}
+          <Link href="/contact/" className="underline">
+            Tell us
+          </Link>
+          .
         </p>
       </main>
     </>
