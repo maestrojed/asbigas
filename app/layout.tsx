@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import Script from "next/script";
 import { OG_IMAGE } from "@/lib/seo";
+import { CONSENT_KEY } from "@/lib/consent";
+import CookieConsent from "@/components/CookieConsent";
 import "./globals.css";
 
 /** Google Tag Manager container. GA4 and any other tags are configured inside GTM. */
@@ -54,13 +56,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${anton.variable} ${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
+        <CookieConsent />
         {/*
-          Google's standard GTM loader. The `gtm.js` start event it pushes is what GTM's
-          built-in page-view triggers listen for, so GA4 tags fire without extra setup.
+          Consent Mode defaults first, then Google's standard GTM loader, in one script so
+          the order can't slip. Analytics cookies stay off unless this visitor already said
+          yes (CONSENT_KEY in localStorage); the banner's answer updates it live. The
+          `gtm.js` start event is what GTM's page-view triggers listen for.
           afterInteractive: loads after hydration so it never delays the map.
         */}
         <Script id="gtm" strategy="afterInteractive">
-          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
+          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+var c=null;try{c=localStorage.getItem('${CONSENT_KEY}');}catch(e){}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:c==='granted'?'granted':'denied',wait_for_update:500});
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
         </Script>
         <noscript>
           <iframe

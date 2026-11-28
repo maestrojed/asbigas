@@ -13,6 +13,7 @@ import {
 import type { LngLat } from "@/lib/reproject";
 import { compare } from "@/lib/format";
 import { track } from "@/lib/track";
+import { resetConsent } from "@/lib/consent";
 import Burst from "./Burst";
 import PlaceSearch from "./PlaceSearch";
 import ShapePicker from "./ShapePicker";
@@ -339,7 +340,10 @@ export default function Overlay() {
 
           <p className={`${more} text-[11px] leading-relaxed text-neutral-600`}>
             Boundaries: NYC Dept. of City Planning. Population: U.S. Census Bureau
-            (2024 estimates; footprint estimate from 2020 block-group centres).
+            (2024 estimates; footprint estimate from 2020 block-group centres).{" "}
+            <button onClick={resetConsent} className="font-semibold text-ink underline">
+              Cookie settings
+            </button>
           </p>
         </aside>
       </div>
