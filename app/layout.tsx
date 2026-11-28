@@ -43,7 +43,16 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [OG_IMAGE.url],
   },
-  icons: { apple: "/apple-touch-icon.png" },
+  // Listed explicitly: setting any `icons` key replaces Next's automatic favicon tag,
+  // which is how the favicon once went missing. Files come from scripts/build-favicons.mjs.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   robots: { index: true, follow: true },
 };
 
