@@ -7,7 +7,11 @@ import {
   NavigationControl,
   setWorkerUrl,
   type MapMouseEvent,
+  type MapTouchEvent,
 } from "maplibre-gl";
+
+/** Mouse and one-finger touch drive the same gesture code. */
+type PointerEvent = MapMouseEvent | MapTouchEvent;
 import type { MultiPolygon } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { reanchor, type LngLat, type PolarShape } from "@/lib/reproject";
@@ -165,7 +169,7 @@ export default function MapCanvas({
      * Screen-space angle from the shape's anchor to the cursor, in degrees, or null when
      * the cursor is too close to the anchor for that angle to mean anything.
      */
-    const angleAt = (e: MapMouseEvent): number | null => {
+    const angleAt = (e: PointerEvent): number | null => {
       const anchor = m.project(latest.current.dest);
       const dx = e.point.x - anchor.x;
       const dy = e.point.y - anchor.y;
@@ -178,7 +182,7 @@ export default function MapCanvas({
      * whenever the modifier flips mid-drag — without the re-capture the shape would jump
      * by however far the cursor had already travelled in the other mode.
      */
-    const beginDrag = (e: MapMouseEvent) => {
+    const beginDrag = (e: PointerEvent) => {
       const { dest: d, rotation: r } = latest.current;
       if (e.originalEvent.altKey) {
         drag.current = { mode: "rotate", fromAngle: angleAt(e), fromRotation: r };
@@ -192,13 +196,13 @@ export default function MapCanvas({
         drag.current.mode === "rotate" ? "crosshair" : "grabbing";
     };
 
-    const onDown = (e: MapMouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       beginDrag(e);
       m.dragPan.disable();
       e.preventDefault();
     };
 
-    const onMove = (e: MapMouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const state = drag.current;
       if (!state) return;
 
@@ -253,6 +257,23 @@ export default function MapCanvas({
     m.on("mouseleave", "overlay-fill", () => {
       if (!drag.current) m.getCanvas().style.cursor = "";
     });
+
+    // Touch: one finger on the shape moves it, one finger anywhere else pans the map.
+    // A second finger hands the gesture back to the map, so pinch-zoom still works
+    // mid-drag. Twisting on touch is the Twist slider's job; there is no Alt key.
+    m.on("touchstart", "overlay-fill", (e: MapTouchEvent) => {
+      if (e.originalEvent.touches.length === 1) onDown(e);
+    });
+    m.on("touchmove", (e: MapTouchEvent) => {
+      if (!drag.current) return;
+      if (e.originalEvent.touches.length !== 1) {
+        onUp();
+        return;
+      }
+      onMove(e);
+    });
+    m.on("touchend", onUp);
+    m.on("touchcancel", onUp);
 
     return () => {
       ready.current = false;

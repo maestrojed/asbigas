@@ -16,6 +16,8 @@ interface Props {
   place: Place | null;
   comparison: Comparison | null;
   popUnder: number | null;
+  /** Phones only: whether the bottom sheet is pulled up. Ignored from `sm` up. */
+  expanded: boolean;
 }
 
 function Row({
@@ -38,8 +40,15 @@ function Row({
   );
 }
 
-export default function StatsPanel({ shape, place, comparison, popUnder }: Props) {
+export default function StatsPanel({
+  shape,
+  place,
+  comparison,
+  popUnder,
+  expanded,
+}: Props) {
   const stacking = place ? stackingLine(shape, place) : null;
+  const more = expanded ? "" : "hidden sm:block";
 
   return (
     <div className="space-y-3">
@@ -66,7 +75,7 @@ export default function StatsPanel({ shape, place, comparison, popUnder }: Props
       )}
 
       {place && (
-        <div className="border-2 border-ink bg-newsprint px-3 py-2">
+        <div className={`${more} border-2 border-ink bg-newsprint px-3 py-2`}>
           <div className="grid grid-cols-[1fr_auto_1fr] gap-2 pb-1">
             <span className="truncate text-right font-display text-base uppercase">
               {shape.name}
@@ -103,7 +112,7 @@ export default function StatsPanel({ shape, place, comparison, popUnder }: Props
         number: the table is exact (real municipal boundaries), this is an estimate
         sampled from block-group centres. The ≈ is not decoration.
       */}
-      <div className="bg-ink px-3 py-2 text-white">
+      <div className={`${more} bg-ink px-3 py-2 text-white`}>
         <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-taxi">
           Currently sitting on
         </p>

@@ -40,6 +40,7 @@ export default function Overlay() {
   const [popUnder, setPopUnder] = useState<number | null>(null);
   const [flyTo, setFlyTo] = useState<{ center: LngLat; zoom: number } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // A ref would be enough to guard the one-shot restore, but the URL-sync effect below
   // needs to re-run once restore completes, and a ref change doesn't schedule a render.
@@ -143,8 +144,25 @@ export default function Overlay() {
   }
 
   const comparison = shape && place ? compare(shape, place) : null;
+  // On phones, the parts of the sheet that only show once it is pulled up. Always shown
+  // from `sm` up, where the panel is the desktop card.
+  const more = sheetOpen ? "" : "hidden sm:block";
 
   async function share() {
+    // Phones get the native share sheet. Desktop browsers that also support
+    // navigator.share keep the copy-link behaviour, which is what people expect there.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({
+          title: "As Big As",
+          text: comparison?.splash,
+          url: window.location.href,
+        });
+      } catch {
+        // Dismissing the share sheet rejects too. Nothing to report.
+      }
+      return;
+    }
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
@@ -173,15 +191,23 @@ export default function Overlay() {
                      hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px]
                      active:shadow-[2px_2px_0_var(--color-ink)]"
         >
-          {copied ? "Link copied. Go brag." : "Share this front page"}
+          {copied ? (
+            "Link copied. Go brag."
+          ) : (
+            <>
+              <span className="sm:hidden">Share</span>
+              <span className="hidden sm:inline">Share this front page</span>
+            </>
+          )}
         </button>
       </header>
 
       {/* The splash: the one line people screenshot. */}
       <p
         aria-live="polite"
-        className="z-20 shrink-0 border-b-4 border-ink bg-extra px-3 py-1.5 font-display
-                   text-xl uppercase leading-tight text-white sm:px-5 sm:text-[26px]"
+        className="z-20 line-clamp-2 shrink-0 border-b-4 border-ink bg-extra px-3 py-1.5
+                   font-display text-xl uppercase leading-tight text-white sm:line-clamp-none
+                   sm:px-5 sm:text-[26px]"
       >
         {comparison?.splash ??
           `Drop ${shape?.name ?? "New York"} on any town. Go on, we'll wait.`}
@@ -198,12 +224,30 @@ export default function Overlay() {
           flyTo={flyTo}
         />
 
+        {/*
+          Phones: a bottom sheet, collapsed to the essentials (borough, search, result) so
+          the map keeps most of the screen. From `sm` up it is the floating card, and every
+          `sm:` class below restores exactly that.
+        */}
         <aside
-          className="absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[22rem]
-                     max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto border-[3px]
-                     border-ink bg-white p-4 shadow-[6px_6px_0_var(--color-ink)]"
+          className="absolute inset-x-0 bottom-0 z-10 flex max-h-[75%] flex-col gap-3
+                     overflow-y-auto border-t-[3px] border-ink bg-white px-4 pb-4 pt-1
+                     shadow-[0_-4px_0_var(--color-ink)]
+                     sm:inset-x-auto sm:bottom-auto sm:left-3 sm:top-3
+                     sm:max-h-[calc(100%-1.5rem)] sm:w-[22rem] sm:max-w-[calc(100vw-1.5rem)]
+                     sm:border-[3px] sm:pt-4 sm:shadow-[6px_6px_0_var(--color-ink)]"
         >
-          <p className="text-[13px] leading-snug text-neutral-700">
+          <button
+            onClick={() => setSheetOpen((o) => !o)}
+            aria-expanded={sheetOpen}
+            className="flex min-h-11 w-full flex-col items-center justify-center gap-1
+                       text-xs font-extrabold uppercase tracking-[0.12em] sm:hidden"
+          >
+            <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-ink" />
+            {sheetOpen ? "Less ▾" : "Details ▴"}
+          </button>
+
+          <p className={`${more} text-[13px] leading-snug text-neutral-700`}>
             Drag a borough onto any town and see what it really covers. True ground
             scale, no Mercator funny business.
           </p>
@@ -214,7 +258,7 @@ export default function Overlay() {
 
           <PlaceSearch onSelect={selectPlace} selected={place} />
 
-          <div>
+          <div className={more}>
             <div className="flex items-center gap-2">
               <label
                 htmlFor="rotate"
@@ -242,12 +286,15 @@ export default function Overlay() {
               </button>
             </div>
             {/* A modifier key is invisible, so it has to be said out loud somewhere. */}
-            <p className="mt-1 text-xs text-neutral-600">
+            <p className="mt-1 text-xs text-neutral-600 pointer-coarse:hidden">
               Drag the shape to move it. Hold{" "}
               <kbd className="border border-ink bg-newsprint px-1 font-sans">
                 {ALT_KEY_LABEL}
               </kbd>{" "}
               while dragging to twist it.
+            </p>
+            <p className="mt-1 hidden text-xs text-neutral-600 pointer-coarse:block">
+              Drag the shape with one finger to move it. Use Twist to turn it.
             </p>
           </div>
 
@@ -257,18 +304,19 @@ export default function Overlay() {
               place={place}
               comparison={comparison}
               popUnder={popUnder}
+              expanded={sheetOpen}
             />
           )}
 
           <button
             onClick={sendHome}
-            className="border-[3px] border-ink bg-taxi px-3 py-2 text-sm font-extrabold
-                       hover:bg-[#ffdc3d]"
+            className={`${sheetOpen ? "" : "hidden sm:block"} border-[3px] border-ink
+                        bg-taxi px-3 py-2 text-sm font-extrabold hover:bg-[#ffdc3d]`}
           >
             Okay, send {shape?.name ?? "it"} home
           </button>
 
-          <p className="text-[11px] leading-relaxed text-neutral-600">
+          <p className={`${more} text-[11px] leading-relaxed text-neutral-600`}>
             Boundaries: NYC Dept. of City Planning. Population: U.S. Census Bureau
             (2024 estimates; footprint estimate from 2020 block-group centres).
           </p>

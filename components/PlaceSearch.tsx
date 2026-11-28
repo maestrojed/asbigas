@@ -84,8 +84,10 @@ export default function PlaceSearch({ onSelect, selected }: Props) {
 
       {open && results.length > 0 && (
         <ul
-          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto border-2 border-ink
-                     bg-white py-1 shadow-[4px_4px_0_var(--color-ink)]"
+          // Inline on phones: the search sits in a bottom sheet, where a floating list
+          // would open below the screen edge. The sheet grows to hold it instead.
+          className="mt-1 max-h-56 w-full overflow-auto border-2 border-ink bg-white py-1
+                     shadow-[4px_4px_0_var(--color-ink)] sm:absolute sm:z-20 sm:max-h-72"
         >
           {results.map((p, i) => (
             <li key={`${p.name}-${p.state}-${p.lat}`}>
