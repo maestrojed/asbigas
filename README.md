@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NYCOverlay
 
-## Getting Started
+Drag Manhattan — or any of the five boroughs — onto any town in the United States and see
+what it actually covers, at true ground scale, with live population underneath.
 
-First, run the development server:
+> Manhattan is 1.2× the size of Asheboro, NC, but holds 59× the people.
+> Same patch of ground — Asheboro stacked 59 deep.
+
+## Why the maths matters
+
+Web Mercator inflates everything by `1/cos(latitude)`. Copying Manhattan's pixels to
+Asheboro's latitude would draw it ~7% too large; drop it on Stockholm and it's off by more
+than 50%. `lib/reproject.ts` instead stores every vertex as a great-circle distance and
+bearing from the shape's anchor, then re-plants those ground offsets at the destination.
+The footprint covers the same real earth wherever it lands — and still *renders* larger
+near the poles, because that is what Mercator genuinely does to real area.
+
+`lib/reproject.test.ts` pins this down: dropping Manhattan back on Manhattan must
+reproduce it to within a centimetre, and its area must hold to within 0.05% from the
+equator to Utqiaġvik.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run build:data   # one-off: downloads and processes the public datasets
+npm run dev          # http://localhost:3000
+npm test
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No API keys and no accounts. The basemap defaults to CARTO's keyless vector styles;
+override with `NEXT_PUBLIC_BASEMAP_STYLE` to point at any MapLibre style URL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### The MapLibre worker
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`predev` and `prebuild` copy MapLibre's worker bundle into `public/maplibre/`, and
+`MapCanvas.tsx` points `setWorkerUrl()` at it. This is not optional.
 
-## Learn More
+MapLibre derives its worker URL from `import.meta.url`. Turbopack rewrites that to a path
+under `/_next/static/chunks/`, where the worker file does not exist, so Next serves the
+HTML app shell instead. The module worker dies on a MIME-type error, and MapLibre's own
+`catch` only covers "module workers unsupported" — so it fails silently and permanently.
 
-To learn more about Next.js, take a look at the following resources:
+The symptom is a map that looks alive — background colour, zoom controls, attribution —
+but never loads a single tile and never draws the overlay either, since GeoJSON sources
+are parsed in that same worker. No console error from MapLibre, no failed request to
+notice. Worth recognising on sight.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Everything is preprocessed into static files and computed in the browser. There is no
+backend, no database, and no runtime API call.
 
-## Deploy on Vercel
+| File | Built from | Size |
+|---|---|---|
+| `boroughs.geojson` | NYC DCP borough boundaries (shoreline-clipped) + Census county estimates | 213 KB |
+| `us-places.json` | Census 2024 Gazetteer + sub-county population estimates | 1.7 MB |
+| `us-blockgroups.bin` | Census 2020 centers of population by block group | 2.8 MB |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`us-places.json` deliberately replaces a geocoding API: search runs entirely client-side,
+so it is instant, private, rate-limit-free and costs nothing at any traffic level — and the
+same records supply the land area and population the comparison needs.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`us-blockgroups.bin` holds ~241,000 *population-weighted* centroids. The weighting is why a
+plain point-in-polygon test is the right estimator rather than a crude one: the point sits
+where the people are, not in the geometric middle of an empty county. Summed over
+Manhattan's own outline it returns 1,694,159 against a 2020 census count of 1,694,251.
+
+Footprint population is always an estimate and is always shown with a `≈`. Figures for a
+searched town are exact — they come from its real municipal boundary.
+
+## Layout
+
+```
+lib/reproject.ts     the geodesic re-anchoring — the correctness backbone
+lib/population.ts    kdbush index + point-in-polygon over block-group centres
+lib/gazetteer.ts     client-side place search
+lib/format.ts        the headline sentence
+components/          MapCanvas (MapLibre + drag), search, picker, stats
+scripts/build-*.mjs  the data pipeline; caches downloads in .cache/
+```
