@@ -32,10 +32,70 @@ export function formatDensity(population: number, areaSqMi: number): string {
 }
 
 export interface Comparison {
+  /** The tabloid splash: short, sassy, and allowed to round off the nuance. */
+  splash: string;
+  /** Two lines for the starburst stamp, e.g. "28×" / "Bigger!". */
+  stamp: { top: string; bottom: string };
+  /** The precise sentence. The splash gets attention; this is what it actually means. */
   headline: string;
   areaNote: string;
   popNote: string | null;
 }
+
+/**
+ * Picks a quip deterministically from the place and shape, so a shared link shows the
+ * same splash to everyone, while different towns still get different jokes.
+ */
+function pick(options: string[], seed: string): string {
+  // FNV-1a plus a final mix. A plain *31 hash left near-identical seeds (every town
+  // against Manhattan shares the same suffix) landing on the same quip far too often.
+  let h = 0x811c9dc5;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return options[(h >>> 0) % options.length];
+}
+
+function fill(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
+}
+
+/**
+ * Splash templates, keyed by the shape of the comparison. {T} is the town, {S} the NYC
+ * shape, {a} the area ratio and {p} the population ratio, both without the ×. Sassy
+ * about size and crowds, never mean about the town itself.
+ */
+const SPLASHES = {
+  twins: [
+    "Dead heat! {T} and {S} are twins",
+    "{T}, meet your long-lost twin, {S}",
+  ],
+  // The town covers more ground, and NYC packs it far tighter.
+  townBiggerSparse: [
+    "{T}: all that land, and where is everybody?",
+    "{T} sprawls {a}× wider. {S} shrugs",
+    "{T} has room to spare. {S} has neighbors",
+  ],
+  townBiggerEven: [
+    "{T} takes it, fair and square",
+    "Bigger is bigger: {T} wins this round",
+  ],
+  townBiggerDenser: ["{T} is bigger AND busier. Ouch, {S}"],
+  townBiggerNoPop: ["{T} is {a}× bigger. Moving on"],
+  // NYC covers more ground.
+  shapeBiggerDense: [
+    "{S} swallows {T} whole!",
+    "{T} could fit in {S}'s pocket",
+    "Shock! {S} crams in {p}× the people",
+  ],
+  shapeBiggerEven: [
+    "{S} eats {T} for breakfast",
+    "{S} wins. {T} keeps its charm",
+  ],
+  shapeBiggerSparse: ["Tiny {T} out-crowds {S}!"],
+  shapeBiggerNoPop: ["{S} swallows {T} whole!"],
+};
 
 export function compare(shape: ShapeStats, place: Place): Comparison {
   const label = `${place.name}, ${place.state}`;
@@ -50,8 +110,36 @@ export function compare(shape: ShapeStats, place: Place): Comparison {
     ? `${shape.name} is almost exactly the size of ${label}`
     : `${areaSubject} is ${formatRatio(areaTimes)} the size of ${areaOther}`;
 
+  const townBigger = !sameSize && areaRatio < 1;
+  // "1.2× smaller" is not a thing, so a smaller town gets "Fits inside!" instead.
+  const stamp = sameSize
+    ? { top: "≈", bottom: "Twins!" }
+    : townBigger
+      ? { top: formatRatio(areaTimes), bottom: "Bigger!" }
+      : { top: "Fits", bottom: "inside!" };
+
+  const seed = `${place.name}|${place.state}|${shape.id}`;
+  const vars = {
+    T: place.name,
+    // "All of NYC's pocket" trips over itself; in a splash the whole city is just NYC.
+    S: shape.id === "nyc" ? "NYC" : shape.name,
+    a: formatRatio(areaTimes).replace("×", ""),
+    p: "",
+  };
+
   if (!place.population) {
-    return { headline: `${areaClause}.`, areaNote, popNote: null };
+    const options = sameSize
+      ? SPLASHES.twins
+      : townBigger
+        ? SPLASHES.townBiggerNoPop
+        : SPLASHES.shapeBiggerNoPop;
+    return {
+      splash: fill(pick(options, seed), vars),
+      stamp,
+      headline: `${areaClause}.`,
+      areaNote,
+      popNote: null,
+    };
   }
 
   const popRatio = shape.population / place.population;
@@ -83,7 +171,29 @@ export function compare(shape: ShapeStats, place: Place): Comparison {
       ? `${conjunction} ${popPhrase}`
       : `${conjunction} ${popSubject} ${popPhrase}`;
 
+  // density > 1: the NYC shape is the more crowded of the two.
+  const evenDensity = density <= 2 && density >= 0.5;
+  const options = sameSize
+    ? SPLASHES.twins
+    : townBigger
+      ? evenDensity
+        ? SPLASHES.townBiggerEven
+        : density > 2
+          ? SPLASHES.townBiggerSparse
+          : SPLASHES.townBiggerDenser
+      : evenDensity
+        ? SPLASHES.shapeBiggerEven
+        : density > 2
+          ? SPLASHES.shapeBiggerDense
+          : SPLASHES.shapeBiggerSparse;
+  vars.p = formatRatio(popRatio).replace("×", "");
+  // "crams in 0.4× the people" would be nonsense; that template only reads right when
+  // the NYC shape holds more people.
+  const usable = options.filter((t) => !t.includes("{p}") || popRatio >= 1.05);
+
   return {
+    splash: fill(pick(usable, seed), vars),
+    stamp,
     headline: `${areaClause}, ${popClause}.`,
     areaNote,
     popNote: `${formatCount(shape.population)} vs ${formatCount(place.population)}`,
@@ -103,5 +213,5 @@ export function stackingLine(shape: ShapeStats, place: Place): string | null {
   const popRatio = shape.population / place.population;
   if (popRatio < 3) return null;
 
-  return `Same patch of ground — ${place.name} stacked ${formatRatio(popRatio).replace("×", "")} deep.`;
+  return `Same patch of ground, but it's ${place.name} stacked ${formatRatio(popRatio).replace("×", "")} deep. Cozy.`;
 }

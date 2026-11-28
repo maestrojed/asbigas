@@ -45,7 +45,8 @@ export default function PlaceSearch({ onSelect, selected }: Props) {
       <input
         value={query}
         disabled={!places}
-        placeholder={places ? "Search any US town…" : "Loading places…"}
+        aria-label="Search for a US town"
+        placeholder={places ? "Pick a town. Any town…" : "Rounding up every town…"}
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
@@ -67,16 +68,15 @@ export default function PlaceSearch({ onSelect, selected }: Props) {
             setOpen(false);
           }
         }}
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm
-                   text-neutral-900 placeholder:text-neutral-400 focus:border-orange-500
-                   focus:outline-none focus:ring-2 focus:ring-orange-500/20
-                   disabled:bg-neutral-100"
+        className="w-full border-2 border-ink bg-newsprint px-3 py-2 text-sm text-ink
+                   placeholder:text-neutral-500 focus:bg-white focus:outline-none
+                   focus:ring-4 focus:ring-taxi disabled:opacity-70"
       />
 
       {selected && !query && (
-        <p className="mt-1.5 text-xs text-neutral-500">
-          Comparing against{" "}
-          <span className="font-medium text-neutral-700">
+        <p className="mt-1.5 text-xs text-neutral-600">
+          Picking on{" "}
+          <span className="font-bold text-ink">
             {selected.name}, {selected.state}
           </span>
         </p>
@@ -84,8 +84,8 @@ export default function PlaceSearch({ onSelect, selected }: Props) {
 
       {open && results.length > 0 && (
         <ul
-          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border
-                     border-neutral-200 bg-white py-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-72 w-full overflow-auto border-2 border-ink
+                     bg-white py-1 shadow-[4px_4px_0_var(--color-ink)]"
         >
           {results.map((p, i) => (
             <li key={`${p.name}-${p.state}-${p.lat}`}>
@@ -94,14 +94,14 @@ export default function PlaceSearch({ onSelect, selected }: Props) {
                 onClick={() => choose(p)}
                 className={`flex w-full items-baseline justify-between gap-3 px-3 py-1.5
                             text-left text-sm ${
-                              i === cursor ? "bg-orange-50" : ""
+                              i === cursor ? "bg-taxi" : ""
                             }`}
               >
                 <span className="truncate text-neutral-900">
                   {p.name}
-                  <span className="text-neutral-400">, {p.state}</span>
+                  <span className="text-neutral-600">, {p.state}</span>
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-neutral-500">
+                <span className="shrink-0 text-xs tabular-nums text-neutral-600">
                   {p.population === null
                     ? p.kind || "—"
                     : p.population.toLocaleString()}

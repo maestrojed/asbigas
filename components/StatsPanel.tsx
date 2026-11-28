@@ -3,16 +3,18 @@
 import type { Place } from "@/lib/gazetteer";
 import type { ShapeStats } from "@/lib/shapes";
 import {
-  compare,
   formatArea,
   formatCount,
   formatDensity,
   stackingLine,
+  type Comparison,
 } from "@/lib/format";
+import Burst from "./Burst";
 
 interface Props {
   shape: ShapeStats;
   place: Place | null;
+  comparison: Comparison | null;
   popUnder: number | null;
 }
 
@@ -27,42 +29,50 @@ function Row({
 }) {
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2 py-1">
-      <span className="text-right text-sm tabular-nums text-neutral-900">{left}</span>
-      <span className="text-[11px] uppercase tracking-wide text-neutral-400">{label}</span>
-      <span className="text-sm tabular-nums text-neutral-900">{right}</span>
+      <span className="text-right text-sm font-semibold tabular-nums">{left}</span>
+      <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-neutral-600">
+        {label}
+      </span>
+      <span className="text-sm font-semibold tabular-nums">{right}</span>
     </div>
   );
 }
 
-export default function StatsPanel({ shape, place, popUnder }: Props) {
-  const comparison = place ? compare(shape, place) : null;
+export default function StatsPanel({ shape, place, comparison, popUnder }: Props) {
   const stacking = place ? stackingLine(shape, place) : null;
 
   return (
     <div className="space-y-3">
       {comparison ? (
-        <div>
-          <p className="text-[15px] font-semibold leading-snug text-neutral-900">
-            {comparison.headline}
-          </p>
-          {stacking && (
-            <p className="mt-1 text-[13px] leading-snug text-orange-700">{stacking}</p>
-          )}
+        <div className="flex items-start gap-3">
+          <Burst size={92} className="mt-1">
+            <span className="text-[26px] text-white">{comparison.stamp.top}</span>
+            <span className="text-[13px] text-white">{comparison.stamp.bottom}</span>
+          </Burst>
+          <div>
+            <p className="text-[15px] font-bold leading-snug">{comparison.headline}</p>
+            {stacking && (
+              <p className="mt-1 text-[13px] font-semibold leading-snug text-extra">
+                {stacking}
+              </p>
+            )}
+          </div>
         </div>
       ) : (
-        <p className="text-[13px] leading-snug text-neutral-500">
-          Search a town, or just drag the shape anywhere on the map.
+        <p className="text-[13px] leading-snug text-neutral-700">
+          Search a town, or just drag the shape anywhere on the map. It&apos;s your
+          planet now.
         </p>
       )}
 
       {place && (
-        <div className="rounded-lg border border-neutral-200 bg-white/70 px-3 py-2">
+        <div className="border-2 border-ink bg-newsprint px-3 py-2">
           <div className="grid grid-cols-[1fr_auto_1fr] gap-2 pb-1">
-            <span className="truncate text-right text-xs font-semibold text-orange-600">
+            <span className="truncate text-right font-display text-base uppercase">
               {shape.name}
             </span>
-            <span />
-            <span className="truncate text-xs font-semibold text-neutral-600">
+            <span className="font-display text-base text-extra">vs</span>
+            <span className="truncate font-display text-base uppercase">
               {place.name}, {place.state}
             </span>
           </div>
@@ -93,13 +103,13 @@ export default function StatsPanel({ shape, place, popUnder }: Props) {
         number: the table is exact (real municipal boundaries), this is an estimate
         sampled from block-group centres. The ≈ is not decoration.
       */}
-      <div className="rounded-lg bg-neutral-900 px-3 py-2 text-white">
-        <p className="text-[11px] uppercase tracking-wide text-neutral-400">
-          Under the footprint right now
+      <div className="bg-ink px-3 py-2 text-white">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-taxi">
+          Currently sitting on
         </p>
-        <p className="text-lg font-semibold tabular-nums">
+        <p className="font-display text-2xl tabular-nums">
           {popUnder === null ? (
-            <span className="text-neutral-500">…</span>
+            <span className="text-neutral-400">…</span>
           ) : (
             <>≈ {formatCount(popUnder)} people</>
           )}

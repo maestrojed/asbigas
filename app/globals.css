@@ -1,26 +1,20 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * AsBigAs tabloid palette. Light only on purpose: a tabloid front page is newsprint,
+ * and the basemap is a light style.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-taxi: #ffd100;
+  --color-ink: #111111;
+  --color-extra: #e4002b;
+  --color-newsprint: #f4f1ea;
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-anton);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-newsprint);
+  color: var(--color-ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
 }

@@ -139,13 +139,13 @@ export default function MapCanvas({
         id: "overlay-fill",
         type: "fill",
         source: SRC,
-        paint: { "fill-color": "#f97316", "fill-opacity": 0.42 },
+        paint: { "fill-color": "#ffd100", "fill-opacity": 0.55 },
       });
       m.addLayer({
         id: "overlay-line",
         type: "line",
         source: SRC,
-        paint: { "line-color": "#c2410c", "line-width": 1.6 },
+        paint: { "line-color": "#111111", "line-width": 2.5 },
       });
       ready.current = true;
       redraw();

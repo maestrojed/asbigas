@@ -11,6 +11,8 @@ import {
   type PopulationIndex,
 } from "@/lib/population";
 import type { LngLat } from "@/lib/reproject";
+import { compare } from "@/lib/format";
+import Burst from "./Burst";
 import PlaceSearch from "./PlaceSearch";
 import ShapePicker from "./ShapePicker";
 import StatsPanel from "./StatsPanel";
@@ -37,6 +39,7 @@ export default function Overlay() {
   const [popIndex, setPopIndex] = useState<PopulationIndex | null>(null);
   const [popUnder, setPopUnder] = useState<number | null>(null);
   const [flyTo, setFlyTo] = useState<{ center: LngLat; zoom: number } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   // A ref would be enough to guard the one-shot restore, but the URL-sync effect below
   // needs to re-run once restore completes, and a ref change doesn't schedule a render.
@@ -139,88 +142,138 @@ export default function Overlay() {
     setFlyTo({ center: shape.anchor, zoom: 10.5 });
   }
 
+  const comparison = shape && place ? compare(shape, place) : null;
+
+  async function share() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be refused (insecure context, permissions). The address
+      // bar already holds the same link, so there is nothing worth surfacing.
+    }
+  }
+
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-neutral-100">
-      <MapCanvas
-        polar={shape?.polar ?? null}
-        dest={dest}
-        rotation={rotation}
-        onDestChange={setDest}
-        onRotationChange={setRotation}
-        onGeometryChange={handleGeometry}
-        flyTo={flyTo}
-      />
-
-      <aside
-        className="absolute left-3 top-3 z-10 flex max-h-[calc(100dvh-1.5rem)] w-[22rem]
-                   max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto rounded-xl
-                   border border-neutral-200 bg-neutral-50/95 p-4 shadow-xl
-                   backdrop-blur-sm"
-      >
-        <header>
-          <h1 className="text-base font-semibold text-neutral-900">
-            Manhattan, anywhere
+    <main className="flex h-dvh w-full flex-col overflow-hidden bg-newsprint">
+      <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b-4 border-ink bg-taxi px-3 sm:px-5">
+        <div className="flex items-center gap-2.5">
+          <Burst size={46} shadow={false}>
+            <span className="text-[26px] text-white">!</span>
+          </Burst>
+          <h1 className="font-display text-[30px] uppercase leading-none tracking-[0.01em] sm:text-[34px]">
+            As Big As
           </h1>
-          <p className="mt-0.5 text-xs leading-snug text-neutral-500">
-            Drag a borough onto any town and see what it really covers — at true
-            ground scale, not Mercator scale.
-          </p>
-        </header>
-
-        {shapes && (
-          <ShapePicker shapes={shapes} selectedId={shapeId} onSelect={setShapeId} />
-        )}
-
-        <PlaceSearch onSelect={selectPlace} selected={place} />
-
-        <div>
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] uppercase tracking-wide text-neutral-400">
-              Rotate
-            </label>
-            <input
-              type="range"
-              min={-180}
-              max={180}
-              value={Math.round(rotation)}
-              onChange={(e) => setRotation(Number(e.target.value))}
-              className="h-1 flex-1 accent-orange-500"
-            />
-            <button
-              onClick={() => setRotation(0)}
-              disabled={!Math.round(rotation)}
-              title="Reset rotation"
-              className="w-11 text-right text-xs tabular-nums text-neutral-500
-                         enabled:hover:text-orange-600 disabled:cursor-default"
-            >
-              {Math.round(rotation)}°
-            </button>
-          </div>
-          {/* A modifier key is invisible, so it has to be said out loud somewhere. */}
-          <p className="mt-1 text-[11px] text-neutral-400">
-            Drag the shape to move it — hold{" "}
-            <kbd className="rounded border border-neutral-300 bg-white px-1 font-sans">
-              {ALT_KEY_LABEL}
-            </kbd>{" "}
-            while dragging to twist it.
-          </p>
         </div>
-
-        {shape && <StatsPanel shape={shape} place={place} popUnder={popUnder} />}
-
         <button
-          onClick={sendHome}
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs
-                     font-medium text-neutral-700 hover:border-neutral-400"
+          onClick={share}
+          className="border-[3px] border-ink bg-white px-3 py-1.5 text-sm font-extrabold
+                     shadow-[4px_4px_0_var(--color-ink)] transition-transform
+                     hover:-translate-y-px active:translate-x-[2px] active:translate-y-[2px]
+                     active:shadow-[2px_2px_0_var(--color-ink)]"
         >
-          Put {shape?.name ?? "it"} back where it belongs
+          {copied ? "Link copied. Go brag." : "Share this front page"}
         </button>
+      </header>
 
-        <p className="text-[11px] leading-relaxed text-neutral-400">
-          Boundaries: NYC Dept. of City Planning. Population: U.S. Census Bureau
-          (2024 estimates; footprint estimate from 2020 block-group centres).
-        </p>
-      </aside>
+      {/* The splash: the one line people screenshot. */}
+      <p
+        aria-live="polite"
+        className="z-20 shrink-0 border-b-4 border-ink bg-extra px-3 py-1.5 font-display
+                   text-xl uppercase leading-tight text-white sm:px-5 sm:text-[26px]"
+      >
+        {comparison?.splash ??
+          `Drop ${shape?.name ?? "New York"} on any town. Go on, we'll wait.`}
+      </p>
+
+      <div className="relative flex-1">
+        <MapCanvas
+          polar={shape?.polar ?? null}
+          dest={dest}
+          rotation={rotation}
+          onDestChange={setDest}
+          onRotationChange={setRotation}
+          onGeometryChange={handleGeometry}
+          flyTo={flyTo}
+        />
+
+        <aside
+          className="absolute left-3 top-3 z-10 flex max-h-[calc(100%-1.5rem)] w-[22rem]
+                     max-w-[calc(100vw-1.5rem)] flex-col gap-3 overflow-y-auto border-[3px]
+                     border-ink bg-white p-4 shadow-[6px_6px_0_var(--color-ink)]"
+        >
+          <p className="text-[13px] leading-snug text-neutral-700">
+            Drag a borough onto any town and see what it really covers. True ground
+            scale, no Mercator funny business.
+          </p>
+
+          {shapes && (
+            <ShapePicker shapes={shapes} selectedId={shapeId} onSelect={setShapeId} />
+          )}
+
+          <PlaceSearch onSelect={selectPlace} selected={place} />
+
+          <div>
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="rotate"
+                className="text-[11px] font-extrabold uppercase tracking-[0.12em]"
+              >
+                Twist
+              </label>
+              <input
+                id="rotate"
+                type="range"
+                min={-180}
+                max={180}
+                value={Math.round(rotation)}
+                onChange={(e) => setRotation(Number(e.target.value))}
+                className="h-1 flex-1 accent-extra"
+              />
+              <button
+                onClick={() => setRotation(0)}
+                disabled={!Math.round(rotation)}
+                title="Reset rotation"
+                className="w-11 text-right text-xs font-semibold tabular-nums text-neutral-700
+                           enabled:hover:text-extra disabled:cursor-default"
+              >
+                {Math.round(rotation)}°
+              </button>
+            </div>
+            {/* A modifier key is invisible, so it has to be said out loud somewhere. */}
+            <p className="mt-1 text-xs text-neutral-600">
+              Drag the shape to move it. Hold{" "}
+              <kbd className="border border-ink bg-newsprint px-1 font-sans">
+                {ALT_KEY_LABEL}
+              </kbd>{" "}
+              while dragging to twist it.
+            </p>
+          </div>
+
+          {shape && (
+            <StatsPanel
+              shape={shape}
+              place={place}
+              comparison={comparison}
+              popUnder={popUnder}
+            />
+          )}
+
+          <button
+            onClick={sendHome}
+            className="border-[3px] border-ink bg-taxi px-3 py-2 text-sm font-extrabold
+                       hover:bg-[#ffdc3d]"
+          >
+            Okay, send {shape?.name ?? "it"} home
+          </button>
+
+          <p className="text-[11px] leading-relaxed text-neutral-600">
+            Boundaries: NYC Dept. of City Planning. Population: U.S. Census Bureau
+            (2024 estimates; footprint estimate from 2020 block-group centres).
+          </p>
+        </aside>
+      </div>
     </main>
   );
 }

@@ -15,10 +15,9 @@ export default function ShapePicker({ shapes, selectedId, onSelect }: Props) {
         <button
           key={s.id}
           onClick={() => onSelect(s.id)}
-          className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-            s.id === selectedId
-              ? "border-orange-500 bg-orange-500 text-white"
-              : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400"
+          aria-pressed={s.id === selectedId}
+          className={`border-2 border-ink px-3 py-1 text-xs font-bold transition-colors ${
+            s.id === selectedId ? "bg-ink text-taxi" : "bg-white text-ink hover:bg-taxi"
           }`}
         >
           {s.name}

@@ -144,6 +144,26 @@ describe("the headline", () => {
     );
   });
 
+  it("gives a small, crowded match a splash about NYC and a 'fits inside' stamp", () => {
+    const c = compare(borough("manhattan").properties, findPlace("Asheboro", "NC"));
+    expect(c.splash).toMatch(/Manhattan/);
+    expect(c.splash).toMatch(/Asheboro/);
+    expect(c.stamp).toEqual({ top: "Fits", bottom: "inside!" });
+  });
+
+  it("gives a sprawling town the bigger stamp and a splash about the town", () => {
+    const c = compare(borough("manhattan").properties, findPlace("Houston", "TX"));
+    expect(c.stamp).toEqual({ top: "28×", bottom: "Bigger!" });
+    expect(c.splash).toMatch(/Houston/);
+  });
+
+  it("picks the same splash every time for the same pair, so shared links agree", () => {
+    const a = compare(borough("brooklyn").properties, findPlace("Chicago", "IL"));
+    const b = compare(borough("brooklyn").properties, findPlace("Chicago", "IL"));
+    expect(a.splash).toBe(b.splash);
+    expect(a.splash).not.toMatch(/[{}]/);
+  });
+
   it("only offers the stacking line when the footprints really do match", () => {
     expect(stackingLine(borough("manhattan").properties, findPlace("Asheboro", "NC")))
       .toMatch(/stacked 59 deep/);
