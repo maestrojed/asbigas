@@ -1,0 +1,22 @@
+# As Big As
+
+> As Big As (asbigas.com) compares New York City with any town in the United States at true ground scale. Drag Manhattan, Brooklyn, Queens, the Bronx, Staten Island or all of NYC onto a town and see land area, population and density side by side, plus an estimate of how many people live under the dropped shape.
+
+Free to use, no account. All numbers are land area (water excluded). Population figures are U.S. Census Bureau 2024 estimates; NYC borough boundaries come from the NYC Department of City Planning.
+
+## Answer pages
+
+Plain-text comparison pages for every US city with at least 100,000 people. Each states the city's land area, population and density against Manhattan, every borough and all of NYC, with a short FAQ.
+
+- [Every US city vs Manhattan](https://asbigas.com/nyc/vs/): index of all comparison pages, grouped by state
+- Page pattern: `https://asbigas.com/nyc/vs/{city}-{state}/`, lowercase, words joined by hyphens, two-letter state code. Examples: [Chicago](https://asbigas.com/nyc/vs/chicago-il/), [Houston](https://asbigas.com/nyc/vs/houston-tx/), [Nashville](https://asbigas.com/nyc/vs/nashville-tn/)
+
+## Interactive tool
+
+- [The map](https://asbigas.com/nyc/): drag an NYC shape onto any US town
+- Link straight to a comparison: `https://asbigas.com/nyc/?shape={shape}&at={lat},{lng}&place={place}`
+  - `shape`: `manhattan`, `brooklyn`, `queens`, `bronx`, `staten-island`, or `nyc` (all five boroughs)
+  - `at`: where to drop the shape, as latitude,longitude in decimal degrees
+  - `place` (optional): the town to compare against, as its Census name and state code, lowercase and hyphenated, e.g. `asheboro-nc`
+  - `rot` (optional): rotation in degrees
+  - Example: [Manhattan dropped on Asheboro, NC](https://asbigas.com/nyc/?shape=manhattan&at=35.7079,-79.8136&place=asheboro-nc)

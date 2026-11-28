@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { MultiPolygon } from "geojson";
 import { loadShapes, type Shape } from "@/lib/shapes";
 import { loadPlaces, type Place } from "@/lib/gazetteer";
@@ -13,6 +14,7 @@ import {
 import type { LngLat } from "@/lib/reproject";
 import { compare } from "@/lib/format";
 import { track } from "@/lib/track";
+import { placeSlug } from "@/lib/places";
 import { resetConsent } from "@/lib/consent";
 import Burst from "./Burst";
 import PlaceSearch from "./PlaceSearch";
@@ -29,8 +31,7 @@ const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false });
  */
 const ALT_KEY_LABEL = "Alt / ⌥";
 
-const slug = (p: Place) =>
-  `${p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${p.state.toLowerCase()}`;
+const slug = placeSlug;
 
 export default function Overlay() {
   const [shapes, setShapes] = useState<Shape[] | null>(null);
@@ -337,6 +338,13 @@ export default function Overlay() {
           >
             Okay, send {shape?.name ?? "it"} home
           </button>
+
+          <Link
+            href="/nyc/vs/"
+            className={`${more} text-sm font-extrabold underline decoration-2 underline-offset-2`}
+          >
+            Every US city vs Manhattan →
+          </Link>
 
           <p className={`${more} text-[11px] leading-relaxed text-neutral-600`}>
             Boundaries: NYC Dept. of City Planning. Population: U.S. Census Bureau

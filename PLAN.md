@@ -229,3 +229,119 @@ Designed to run at **$0/month indefinitely**:
 - Full ACS demographics: income, age, race
 - Global coverage via GHS-POP / Kontur
 - Side-by-side "both maps at once" MAPfrappe-style view
+
+---
+
+# Phase 6 — City comparison pages (SEO, AI answers, merch hook)
+
+*Planned and shipped 2026-11-28: 341 city pages, the /nyc/vs/ hub, per-page share cards, sitemap and llms.txt.*
+
+## Why
+
+The live tool is a WebGL map with almost no text. Search engines and AI answer engines
+(ChatGPT, Perplexity, Google AI Overviews) read text, so today they see a title and a
+description. People search phrases like "how big is Manhattan compared to Chicago" and
+"is Houston bigger than NYC". One static page per city answers that in plain text, links
+into the live tool, and gives each comparison its own share card and a natural spot for
+a "get this as a poster" button later.
+
+## Decisions to confirm
+
+| Question | Proposal |
+|---|---|
+| Which cities | Every US place with population ≥ 100,000: **342 pages** (New York itself excluded). Widen to ≥ 50,000 (817) once the first batch is indexed. |
+| Which NYC shape | Manhattan leads the page (the headline and title), with a table covering all five boroughs and All of NYC. One page per city, not one per city × borough, to avoid near-duplicate pages. |
+| URL | `/nyc/vs/chicago-il/`, using the slug the share links already use. Hub page at `/nyc/vs/`. |
+| Title pattern | "Is Chicago bigger than Manhattan? Size, population and density compared" |
+
+## Each page contains
+
+1. **H1 and splash**: the question as H1, then the tabloid splash and stamp from `compare()`.
+2. **The answer in one sentence**: the precise headline ("Chicago, IL is 10× the size of
+   Manhattan, but…"), the first thing in the body, so it's what snippets and AI quote.
+3. **Size diagram**: inline SVG drawn at build time. Manhattan's real outline beside a
+   circle of the town's land area, at the same scale, labelled "same area as Chicago".
+   No basemap, so no tile licensing and nothing to load.
+4. **Table**: area, population, density for the town against each borough and All of NYC.
+5. **Prose facts**: 2–3 short, generated paragraphs (stacking line, how many Manhattans
+   fit, density gap). Generated from the numbers, varied with the same deterministic
+   picker as the splash so 342 pages don't read as one template.
+6. **FAQ**: three questions ("How many Manhattans fit in Chicago?", "Is Chicago more
+   crowded than New York?", "How big is Chicago in square miles?"), also as FAQPage
+   JSON-LD.
+7. **"Try it live" button** deep-linking the tool: `/nyc/?shape=manhattan&at=lat,lng&place=slug`.
+8. **Related cities**: 6 links (same state, then similar size) for internal linking.
+9. Breadcrumb (As Big As › NYC › vs Chicago) with BreadcrumbList JSON-LD; canonical URL.
+
+Same tabloid styling as the tool, but a normal scrolling article that works on phones
+without the map.
+
+## Build mechanics
+
+- `app/nyc/vs/[slug]/page.tsx` with `generateStaticParams()` and `dynamicParams = false`;
+  reads `public/data/*.json` with `fs` at build time. Fully static, still GitHub Pages.
+- Shared logic stays in `lib/format.ts`; add `lib/facts.ts` for the prose and FAQ.
+- **Share cards**: a build script (`scripts/build-og.mjs`, satori + resvg) writes
+  `public/og/vs/<slug>.png` for each page before `next build`. Not Next's
+  `opengraph-image` route: it emits extension-less files that GitHub Pages serves with
+  the wrong content type. Generated in CI, gitignored.
+- Hub `/nyc/vs/`: every city A–Z grouped by state. Linked from the tool's panel
+  ("Compare by city") and the sitemap.
+- `sitemap.ts` lists the hub and all city pages.
+- `public/llms.txt`: what the site does, data sources, the share-link URL format, and
+  the `/nyc/vs/<slug>/` pattern so an AI can link people straight to an answer.
+
+## Verification
+
+- Unit tests for `lib/facts.ts`: no unfilled `{…}`, correct "bigger/smaller" direction,
+  and one known case (Asheboro is too small for this list, so use Chicago and Houston).
+- Build check: 342 pages + hub generated, every page has exactly one H1, canonical,
+  JSON-LD that parses, and an `og:image` file that exists.
+- Spot-read 10 random pages for copy quality before shipping.
+- After deploy: submit the sitemap in Google Search Console (owner's login), and check
+  a few pages in Google's Rich Results Test.
+
+---
+
+# Phase 7 — Merch through Fourthwall (proposal, after Phase 6)
+
+Researched 2026-11-28 in Fourthwall's developer docs.
+
+## What Fourthwall's API supports
+
+- **Creating design products**: the Platform API uploads artwork (request an upload URL,
+  PUT the image, register it to get an `imageId`) and creates a product from a product
+  template with that image placed in the template's print regions. Products are created
+  hidden unless `publishOnCreate` is set.
+- **Checkout from our site**: the Storefront API creates a cart, adds a variant, and
+  redirects to Fourthwall's checkout. There's also a no-API shortcut:
+  `https://<shop>/cart/checkout?products=<variantId>:1`.
+- **Not supported (as far as the docs say)**: a buyer attaching their own artwork to an
+  order. No per-order personalization or line-item image is documented. Every printable
+  design has to exist as a product first.
+- **Limits**: product creation is 5 requests/minute per shop. Platform API credentials
+  have full shop access, so they must never ship in the browser.
+- **Unknowns to check in the account**: whether poster/print templates are available
+  (the docs name tees, mugs and hoodies), and whether the plan allows API product creation
+  (the API has a `SAAS_OPERATION_NOT_ALLOWED_ERROR` with a `planUpgradeable` flag).
+
+## Two ways to sell comparisons
+
+**A. Pre-made products per city (recommended first).** A one-off local script holds the
+API credentials in `.env.local` (never committed), renders one poster/tee artwork per
+city page, and creates a product for each. 342 products at 5/minute is about 70 minutes,
+run once. Each Phase 6 page links to its product. No backend, no secrets on the site,
+works on GitHub Pages.
+
+**B. Anything you drag, printed on demand (later, if A sells).** Needs a small backend,
+for example a Cloudflare Worker, to hold the credentials. Flow: the browser sends the
+comparison state, the worker renders artwork, creates a hidden product, and returns a
+checkout link. Costs: a server to run and secure, the 5/minute limit caps purchases at
+roughly 5 per minute, every purchase adds a hidden product to the shop, and render time
+makes the buyer wait.
+
+## Artwork rule
+
+Merch artwork uses our own drawing (borough outline, the town's footprint shape, labels,
+the starburst), never basemap tiles. The current CARTO basemap's terms don't cover
+printing on goods sold.
