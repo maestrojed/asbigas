@@ -256,7 +256,7 @@ export default function Overlay() {
                          shadow-[3px_3px_0_var(--color-ink)]
                          active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
             >
-              {sheetOpen ? "Hide details" : "More: stats, Twist, send home"}
+              {sheetOpen ? "Hide details" : "More"}
               <span aria-hidden="true" className="text-base leading-none">
                 {sheetOpen ? "▾" : "▴"}
               </span>
