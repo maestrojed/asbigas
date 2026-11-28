@@ -12,6 +12,7 @@ import {
 } from "@/lib/population";
 import type { LngLat } from "@/lib/reproject";
 import { compare } from "@/lib/format";
+import { track } from "@/lib/track";
 import Burst from "./Burst";
 import PlaceSearch from "./PlaceSearch";
 import ShapePicker from "./ShapePicker";
@@ -130,6 +131,7 @@ export default function Overlay() {
   }, [popIndex]);
 
   function selectPlace(p: Place) {
+    track("place_selected", { place: slug(p), shape: shapeId });
     setPlace(p);
     const center: LngLat = [p.lng, p.lat];
     setDest(center);
@@ -149,6 +151,7 @@ export default function Overlay() {
   const more = sheetOpen ? "" : "hidden sm:block";
 
   async function share() {
+    track("share", { place: place ? slug(place) : null, shape: shapeId });
     // Phones get the native share sheet. Desktop browsers that also support
     // navigator.share keep the copy-link behaviour, which is what people expect there.
     if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
@@ -237,15 +240,26 @@ export default function Overlay() {
                      sm:max-h-[calc(100%-1.5rem)] sm:w-[22rem] sm:max-w-[calc(100vw-1.5rem)]
                      sm:border-[3px] sm:pt-4 sm:shadow-[6px_6px_0_var(--color-ink)]"
         >
-          <button
-            onClick={() => setSheetOpen((o) => !o)}
-            aria-expanded={sheetOpen}
-            className="flex min-h-11 w-full flex-col items-center justify-center gap-1
-                       text-xs font-extrabold uppercase tracking-[0.12em] sm:hidden"
-          >
-            <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-ink" />
-            {sheetOpen ? "Less ▾" : "Details ▴"}
-          </button>
+          {/*
+            Styled as an unmistakable button: a bare label at the top of the sheet read as a
+            heading, and people never found the stats, Twist or "send home" behind it.
+          */}
+          <div className="flex flex-col items-center gap-2 sm:hidden">
+            <span aria-hidden="true" className="mt-1 h-1.5 w-12 rounded-full bg-neutral-300" />
+            <button
+              onClick={() => setSheetOpen((o) => !o)}
+              aria-expanded={sheetOpen}
+              className="flex min-h-11 w-full items-center justify-center gap-2 border-2
+                         border-ink bg-taxi px-3 text-sm font-extrabold
+                         shadow-[3px_3px_0_var(--color-ink)]
+                         active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              {sheetOpen ? "Hide details" : "More: stats, Twist, send home"}
+              <span aria-hidden="true" className="text-base leading-none">
+                {sheetOpen ? "▾" : "▴"}
+              </span>
+            </button>
+          </div>
 
           <p className={`${more} text-[13px] leading-snug text-neutral-700`}>
             Drag a borough onto any town and see what it really covers. True ground
@@ -253,7 +267,14 @@ export default function Overlay() {
           </p>
 
           {shapes && (
-            <ShapePicker shapes={shapes} selectedId={shapeId} onSelect={setShapeId} />
+            <ShapePicker
+              shapes={shapes}
+              selectedId={shapeId}
+              onSelect={(id) => {
+                track("shape_selected", { shape: id });
+                setShapeId(id);
+              }}
+            />
           )}
 
           <PlaceSearch onSelect={selectPlace} selected={place} />
